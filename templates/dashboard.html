@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Operations Overview</p>
+        <h1>Dashboard</h1>
+    </div>
+    <span class="status-pill status-ready">{{ stats.system_status }}</span>
+</section>
+
+<div class="cards">
+    <div class="card">
+        <h3>System Status</h3>
+        <p>{{ stats.system_status }}</p>
+    </div>
+    <div class="card">
+        <h3>Threat Level</h3>
+        <p>{{ stats.threat_level }}</p>
+    </div>
+    <div class="card">
+        <h3>Open Ports</h3>
+        <p>{{ stats.open_ports }}</p>
+    </div>
+    <div class="card">
+        <h3>Captured Packets</h3>
+        <p>{{ stats.captured_packets }}</p>
+    </div>
+    <div class="card">
+        <h3>Open Alerts</h3>
+        <p>{{ stats.alerts }}</p>
+    </div>
+    <div class="card">
+        <h3>Monitored Files</h3>
+        <p>{{ stats.monitored_files }}</p>
+    </div>
+</div>
+
+<section class="dashboard-grid">
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Recent Activity</h2>
+                <p>Latest actions recorded across all modules.</p>
+            </div>
+        </div>
+        <div class="timeline">
+            {% if recent_activity %}
+                {% for item in recent_activity %}
+                    <div class="timeline-item">
+                        <strong>{{ item.module }}</strong>
+                        <span>{{ item.timestamp }}</span>
+                        <p>{{ item.result }}</p>
+                    </div>
+                {% endfor %}
+            {% else %}
+                <p class="empty-state">No activity has been recorded yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Active Alerts</h2>
+                <p>Unresolved signals that need analyst review.</p>
+            </div>
+        </div>
+        {% if recent_alerts %}
+            <div class="compact-list">
+                {% for alert in recent_alerts %}
+                    <div class="compact-item">
+                        <span class="badge badge-{{ alert.threat_level|lower }}">{{ alert.threat_level }}</span>
+                        <strong>{{ alert.module }}</strong>
+                        <p>{{ alert.message }}</p>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="empty-state">No active alerts.</p>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

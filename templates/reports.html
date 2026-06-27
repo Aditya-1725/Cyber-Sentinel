@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% set page_title = "PDF Reports" %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Documentation</p>
+        <h1>PDF Reports</h1>
+    </div>
+    <form method="POST" action="{{ url_for('reports') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="primary-button header-button" type="submit">📄 Generate PDF</button>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Report Generator</h2>
+            <p>
+                Generates a comprehensive PDF covering:
+                Dashboard Summary · Port Scans · Packet Captures · Log Findings ·
+                File Integrity Events · Threats · Alerts · Scan History.
+            </p>
+        </div>
+    </div>
+    {% if generated_report %}
+    <div class="success-banner">
+        ✓ Report ready:
+        <a class="inline-link" href="{{ url_for('download_report', filename=generated_report) }}">
+            {{ generated_report }}
+        </a>
+    </div>
+    {% else %}
+    <p class="empty-state">Click <strong>Generate PDF</strong> to create a downloadable security report.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Report History</h2>
+            <p>Previously generated PDF reports.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Filename</th>
+                    <th>Type</th>
+                    <th>Generated</th>
+                    <th>Download</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if reports %}
+                    {% for report in reports %}
+                    <tr>
+                        <td class="id-cell">#{{ report.id }}</td>
+                        <td>{{ report.filename }}</td>
+                        <td><span class="badge">{{ report.report_type }}</span></td>
+                        <td class="ts-cell">{{ report.generated_at[:16] }}</td>
+                        <td>
+                            <a class="inline-link"
+                               href="{{ url_for('download_report', filename=report.filename) }}">
+                                ↓ Download
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="5" class="empty-cell">No reports have been generated yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

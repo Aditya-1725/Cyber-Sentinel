@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Cyber Sentinel{% if page_title %} — {{ page_title }}{% endif %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+<div class="container">
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <span class="brand-icon">🛡</span>
+            <span class="brand-name">Cyber Sentinel</span>
+        </div>
+        <nav>
+            <ul>
+                <li>
+                    <a href="{{ url_for('dashboard') }}"
+                       class="{% if active_page == 'dashboard' %}nav-active{% endif %}">
+                        <span class="nav-icon">⊞</span> Dashboard
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('scanner') }}"
+                       class="{% if active_page == 'scanner' %}nav-active{% endif %}">
+                        <span class="nav-icon">⊕</span> Port Scanner
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('sniffer') }}"
+                       class="{% if active_page == 'sniffer' %}nav-active{% endif %}">
+                        <span class="nav-icon">◎</span> Packet Sniffer
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('logs') }}"
+                       class="{% if active_page == 'logs' %}nav-active{% endif %}">
+                        <span class="nav-icon">≡</span> Log Analyzer
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('integrity') }}"
+                       class="{% if active_page == 'integrity' %}nav-active{% endif %}">
+                        <span class="nav-icon">◈</span> Integrity Monitor
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('threats') }}"
+                       class="{% if active_page == 'threats' %}nav-active{% endif %}">
+                        <span class="nav-icon">⚠</span> Threat Detection
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('alerts') }}"
+                       class="{% if active_page == 'alerts' %}nav-active{% endif %}">
+                        <span class="nav-icon">🔔</span> Alerts
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('reports') }}"
+                       class="{% if active_page == 'reports' %}nav-active{% endif %}">
+                        <span class="nav-icon">📄</span> Reports
+                    </a>
+                </li>
+                <li>
+                    <a href="{{ url_for('history') }}"
+                       class="{% if active_page == 'history' %}nav-active{% endif %}">
+                        <span class="nav-icon">🕐</span> Scan History
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">v1.0.0</div>
+    </aside>
+
+    <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-stack">
+                    {% for category, message in messages %}
+                        <div class="flash flash-{{ category }}">
+                            <span class="flash-icon">{% if category == 'success' %}✓{% else %}✕{% endif %}</span>
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+</div>
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+
+</html>

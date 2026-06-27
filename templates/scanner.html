@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Reconnaissance</p>
+        <h1>Port Scanner</h1>
+    </div>
+    <span class="status-pill status-ready">TCP Connect Scan</span>
+</section>
+
+<section class="tool-grid">
+    <form class="panel scan-form" method="POST" action="{{ url_for('scanner') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="panel-header">
+            <div>
+                <h2>New Scan</h2>
+                <p>Validate a target and scan a bounded TCP port range.</p>
+            </div>
+        </div>
+
+        <label for="target_ip">Target IP Address</label>
+        <input
+            id="target_ip"
+            name="target_ip"
+            type="text"
+            placeholder="192.168.1.10"
+            value="{{ request.form.get('target_ip', '') }}"
+            required
+        >
+
+        <div class="form-row">
+            <div>
+                <label for="start_port">Start Port</label>
+                <input
+                    id="start_port"
+                    name="start_port"
+                    type="number"
+                    min="1"
+                    max="65535"
+                    value="{{ request.form.get('start_port', '1') }}"
+                    required
+                >
+            </div>
+
+            <div>
+                <label for="end_port">End Port</label>
+                <input
+                    id="end_port"
+                    name="end_port"
+                    type="number"
+                    min="1"
+                    max="65535"
+                    value="{{ request.form.get('end_port', '1024') }}"
+                    required
+                >
+            </div>
+        </div>
+
+        <button class="primary-button" type="submit">Start Scan</button>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Scan Summary</h2>
+                <p>Latest execution details and open-port count.</p>
+            </div>
+        </div>
+
+        {% if scan_result %}
+            <div class="summary-grid">
+                <div class="metric">
+                    <span>Target</span>
+                    <strong>{{ scan_result.target_ip }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Range</span>
+                    <strong>{{ scan_result.start_port }}-{{ scan_result.end_port }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Open Ports</span>
+                    <strong>{{ scan_result.open_port_count }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Duration</span>
+                    <strong>{{ "%.3f"|format(scan_result.duration_seconds) }}s</strong>
+                </div>
+            </div>
+        {% else %}
+            <p class="empty-state">Run a scan to populate target, range, duration, and discovery metrics.</p>
+        {% endif %}
+    </section>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Open Port Results</h2>
+            <p>Only confirmed open TCP ports are stored as scan findings.</p>
+        </div>
+        {% if saved_scan_id %}
+            <span class="status-pill">Scan #{{ saved_scan_id }}</span>
+        {% endif %}
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Port</th>
+                    <th>Service</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if selected_scan_results %}
+                    {% for result in selected_scan_results %}
+                        <tr>
+                            <td>{{ result.port }}</td>
+                            <td>{{ result.service }}</td>
+                            <td><span class="badge badge-open">{{ result.status }}</span></td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="3" class="empty-cell">
+                            {% if scan_result %}
+                                No open ports were detected in this range.
+                            {% else %}
+                                No scan results to display yet.
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Recent Port Scans</h2>
+            <p>Saved scanner activity from SQLite.</p>
+        </div>
+    </div>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Target</th>
+                    <th>Range</th>
+                    <th>Ports Checked</th>
+                    <th>Open</th>
+                    <th>Duration</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if recent_scans %}
+                    {% for scan in recent_scans %}
+                        <tr>
+                            <td>#{{ scan.id }}</td>
+                            <td>{{ scan.target_ip }}</td>
+                            <td>{{ scan.start_port }}-{{ scan.end_port }}</td>
+                            <td>{{ scan.total_ports }}</td>
+                            <td><span class="badge">{{ scan.open_port_count }}</span></td>
+                            <td>{{ "%.3f"|format(scan.duration_seconds) }}s</td>
+                            <td>{{ scan.created_at }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="7" class="empty-cell">No port scans have been saved yet.</td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

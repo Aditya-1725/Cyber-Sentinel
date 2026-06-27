@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% set page_title = "Alert Manager" %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Response Queue</p>
+        <h1>Alert Manager</h1>
+    </div>
+    <span class="status-pill status-ready">SQLite Backed</span>
+</section>
+
+<section class="tool-grid">
+    <form class="panel scan-form" method="POST" action="{{ url_for('alerts') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="panel-header">
+            <div>
+                <h2>Create Alert</h2>
+                <p>Record analyst-created alerts for follow-up.</p>
+            </div>
+        </div>
+
+        <label for="module">Source Module</label>
+        <input id="module" name="module" type="text"
+               placeholder="e.g. Log Analyzer"
+               value="{{ request.form.get('module', '') }}"
+               maxlength="100" required>
+
+        <label for="threat_level">Threat Level</label>
+        <select id="threat_level" name="threat_level" required>
+            <option value="High"   {% if request.form.get('threat_level','Medium')=='High'   %}selected{% endif %}>High</option>
+            <option value="Medium" {% if request.form.get('threat_level','Medium')=='Medium' %}selected{% endif %}>Medium</option>
+            <option value="Low"    {% if request.form.get('threat_level','Medium')=='Low'    %}selected{% endif %}>Low</option>
+        </select>
+
+        <label for="message">Message <span class="field-hint">(max 500 chars)</span></label>
+        <textarea id="message" name="message" rows="4"
+                  maxlength="500" required>{{ request.form.get('message', '') }}</textarea>
+
+        <button class="primary-button" type="submit">+ Create Alert</button>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Alert Summary</h2>
+                <p>Current alert queue state.</p>
+            </div>
+        </div>
+        <div class="summary-grid">
+            <div class="metric">
+                <span>Showing</span>
+                <strong>{{ alerts|length }}</strong>
+            </div>
+            <div class="metric">
+                <span>Open (this page)</span>
+                <strong>{{ alerts|selectattr('is_resolved', 'equalto', 0)|list|length }}</strong>
+            </div>
+        </div>
+    </section>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Alert Log</h2>
+            <p>High, medium, and low severity events.</p>
+        </div>
+    </div>
+
+    <form class="filter-bar" method="GET" action="{{ url_for('alerts') }}">
+        <input type="text" name="search" placeholder="Search module, message…"
+               value="{{ search }}" class="filter-input">
+        <select name="threat_level" class="filter-select">
+            <option value="">All Levels</option>
+            <option value="high"   {% if threat_level=='high'   %}selected{% endif %}>High</option>
+            <option value="medium" {% if threat_level=='medium' %}selected{% endif %}>Medium</option>
+            <option value="low"    {% if threat_level=='low'    %}selected{% endif %}>Low</option>
+        </select>
+        <select name="status" class="filter-select">
+            <option value="">All Statuses</option>
+            <option value="open"     {% if status=='open'     %}selected{% endif %}>Open</option>
+            <option value="resolved" {% if status=='resolved' %}selected{% endif %}>Resolved</option>
+        </select>
+        <select name="sort" class="filter-select">
+            <option value="newest" {% if sort=='newest' %}selected{% endif %}>Newest First</option>
+            <option value="oldest" {% if sort=='oldest' %}selected{% endif %}>Oldest First</option>
+        </select>
+        <button class="secondary-button" type="submit">Filter</button>
+        <a class="secondary-button" href="{{ url_for('alerts') }}">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Level</th>
+                    <th>Module</th>
+                    <th>Message</th>
+                    <th>Status</th>
+                    <th>Timestamp</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if alerts %}
+                    {% for alert in alerts %}
+                    <tr class="{% if alert.is_resolved %}row-resolved{% endif %}">
+                        <td class="id-cell">#{{ alert.id }}</td>
+                        <td><span class="badge badge-{{ alert.threat_level|lower }}">{{ alert.threat_level }}</span></td>
+                        <td>{{ alert.module }}</td>
+                        <td class="msg-cell">{{ alert.message }}</td>
+                        <td>
+                            {% if alert.is_resolved %}
+                                <span class="badge badge-resolved">Resolved</span>
+                            {% else %}
+                                <span class="badge badge-open">Open</span>
+                            {% endif %}
+                        </td>
+                        <td class="ts-cell">{{ alert.timestamp[:16] }}</td>
+                        <td>
+                            {% if not alert.is_resolved %}
+                            <form method="POST"
+                                  action="{{ url_for('resolve_alert_route', alert_id=alert.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button class="secondary-button btn-sm" type="submit">Resolve</button>
+                            </form>
+                            {% else %}
+                            <span class="muted">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="7" class="empty-cell">No alerts match the current filter.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        {% if page > 1 %}
+        <a class="secondary-button"
+           href="{{ url_for('alerts', search=search, threat_level=threat_level, status=status, sort=sort, page=page-1) }}">
+            ← Previous
+        </a>
+        {% endif %}
+        <span class="page-info">Page {{ page }}</span>
+        {% if has_next %}
+        <a class="secondary-button"
+           href="{{ url_for('alerts', search=search, threat_level=threat_level, status=status, sort=sort, page=page+1) }}">
+            Next →
+        </a>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

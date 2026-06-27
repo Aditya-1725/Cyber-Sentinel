@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% set page_title = "Packet Sniffer" %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Network Visibility</p>
+        <h1>Packet Sniffer</h1>
+    </div>
+    <span class="status-pill status-ready">Scapy Engine</span>
+</section>
+
+{% if interfaces %}
+<div class="info-banner">
+    <strong>Available Interfaces:</strong>
+    {% for iface in interfaces %}
+        <span class="badge badge-neutral">{{ iface }}</span>
+    {% endfor %}
+</div>
+{% else %}
+<div class="info-banner info-banner-warn">
+    <strong>⚠ Interface detection unavailable.</strong>
+    Install <code>psutil</code> or enter the interface name manually.
+    On Windows: <code>Ethernet</code> or <code>Wi-Fi</code>.
+    On Linux/macOS: <code>eth0</code>, <code>en0</code>, etc.
+</div>
+{% endif %}
+
+<div class="info-banner info-banner-info">
+    <strong>Privilege note:</strong>
+    Raw packet capture requires elevated permissions —
+    <strong>run as Administrator</strong> on Windows or
+    <strong>sudo python app.py</strong> on Linux/macOS.
+    Npcap must be installed on Windows.
+</div>
+
+<section class="tool-grid">
+    <form class="panel scan-form" method="POST" action="{{ url_for('sniffer') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="panel-header">
+            <div>
+                <h2>Capture Packets</h2>
+                <p>Capture live IP packet metadata.</p>
+            </div>
+        </div>
+
+        <label for="packet_count">Packet Count <span class="field-hint">(1–500)</span></label>
+        <input id="packet_count" name="packet_count" type="number"
+               min="1" max="500"
+               value="{{ request.form.get('packet_count', '20') }}" required>
+
+        <label for="timeout_seconds">Timeout Seconds <span class="field-hint">(1–120)</span></label>
+        <input id="timeout_seconds" name="timeout_seconds" type="number"
+               min="1" max="120"
+               value="{{ request.form.get('timeout_seconds', '15') }}" required>
+
+        <label for="interface">Interface Name <span class="field-hint">(optional)</span></label>
+        {% if interfaces %}
+        <select id="interface" name="interface">
+            <option value="">— Auto-select —</option>
+            {% for iface in interfaces %}
+            <option value="{{ iface }}"
+                {% if request.form.get('interface') == iface %}selected{% endif %}>
+                {{ iface }}
+            </option>
+            {% endfor %}
+        </select>
+        {% else %}
+        <input id="interface" name="interface" type="text"
+               placeholder="e.g. eth0 or Wi-Fi"
+               value="{{ request.form.get('interface', '') }}">
+        {% endif %}
+
+        <button class="primary-button" type="submit">▶ Start Capture</button>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Capture Summary</h2>
+                <p>Session &amp; database totals.</p>
+            </div>
+        </div>
+        <div class="summary-grid">
+            <div class="metric">
+                <span>Captured This Run</span>
+                <strong>{{ captured_packets|length }}</strong>
+            </div>
+            <div class="metric">
+                <span>Total Stored</span>
+                <strong>{{ recent_packets|length }}</strong>
+            </div>
+        </div>
+    </section>
+</section>
+
+{% if captured_packets %}
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Just Captured</h2>
+            <p>{{ captured_packets|length }} packet(s) from this session.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Protocol</th>
+                    <th>Length (bytes)</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for packet in captured_packets %}
+                <tr>
+                    <td>{{ packet.source_ip }}</td>
+                    <td>{{ packet.destination_ip }}</td>
+                    <td><span class="badge">{{ packet.protocol }}</span></td>
+                    <td>{{ packet.packet_length }}</td>
+                    <td>{{ packet.captured_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endif %}
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Recent Packet Captures</h2>
+            <p>Latest stored packet metadata.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Source</th>
+                    <th>Destination</th>
+                    <th>Protocol</th>
+                    <th>Length</th>
+                    <th>Captured At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if recent_packets %}
+                    {% for packet in recent_packets %}
+                    <tr>
+                        <td>{{ packet.source_ip }}</td>
+                        <td>{{ packet.destination_ip }}</td>
+                        <td><span class="badge">{{ packet.protocol }}</span></td>
+                        <td>{{ packet.packet_length }}</td>
+                        <td>{{ packet.captured_at }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="5" class="empty-cell">No packets captured yet. Start a capture session above.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

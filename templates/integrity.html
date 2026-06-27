@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <p class="eyebrow">File Assurance</p>
+        <h1>File Integrity Monitor</h1>
+    </div>
+    <span class="status-pill status-ready">SHA256</span>
+</section>
+
+<section class="tool-grid">
+    <form class="panel scan-form" method="POST" action="{{ url_for('integrity') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="panel-header">
+            <div>
+                <h2>Scan Folder</h2>
+                <p>Build or compare SHA256 baselines for a monitored folder.</p>
+            </div>
+        </div>
+        <label for="folder_path">Folder Path</label>
+        <input id="folder_path" name="folder_path" type="text" placeholder="C:\Users\ACER\Desktop\Cyber-Sentinal\logs" value="{{ request.form.get('folder_path', '') }}" required>
+        <button class="primary-button" type="submit">Run Integrity Scan</button>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Scan Summary</h2>
+                <p>Latest folder comparison.</p>
+            </div>
+        </div>
+        {% if scan_result %}
+            <div class="summary-grid">
+                <div class="metric">
+                    <span>Files Scanned</span>
+                    <strong>{{ scan_result.scanned_files }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Events</span>
+                    <strong>{{ scan_result.events|length }}</strong>
+                </div>
+                <div class="metric wide-metric">
+                    <span>Folder</span>
+                    <strong>{{ scan_result.folder_path }}</strong>
+                </div>
+            </div>
+        {% else %}
+            <p class="empty-state">Run a scan to create a baseline or detect file changes.</p>
+        {% endif %}
+    </section>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Integrity Events</h2>
+            <p>New, modified, and deleted file detections.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Event</th>
+                    <th>File</th>
+                    <th>Old Hash</th>
+                    <th>New Hash</th>
+                    <th>Detected</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if recent_events %}
+                    {% for event in recent_events %}
+                        <tr>
+                            <td><span class="badge">{{ event.event_type }}</span></td>
+                            <td>{{ event.file_path }}</td>
+                            <td>{{ event.old_hash or "-" }}</td>
+                            <td>{{ event.new_hash or "-" }}</td>
+                            <td>{{ event.detected_at }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="5" class="empty-cell">No integrity events recorded yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

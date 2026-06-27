@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Event Review</p>
+        <h1>Log Analyzer</h1>
+    </div>
+    <span class="status-pill status-ready">Rule Based</span>
+</section>
+
+<section class="tool-grid">
+    <form class="panel scan-form" method="POST" enctype="multipart/form-data" action="{{ url_for('logs') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="panel-header">
+            <div>
+                <h2>Upload Log</h2>
+                <p>Analyze .log or .txt files for authentication and error indicators.</p>
+            </div>
+        </div>
+        <label for="log_file">Log File</label>
+        <input id="log_file" name="log_file" type="file" accept=".log,.txt" required>
+        <button class="primary-button" type="submit">Analyze Log</button>
+    </form>
+
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Analysis Summary</h2>
+                <p>Statistics from the latest upload.</p>
+            </div>
+        </div>
+        {% if analysis_result %}
+            <div class="summary-grid">
+                <div class="metric">
+                    <span>File</span>
+                    <strong>{{ analysis_result.original_filename }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Total Lines</span>
+                    <strong>{{ analysis_result.total_lines }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Findings</span>
+                    <strong>{{ analysis_result.findings_count }}</strong>
+                </div>
+                <div class="metric">
+                    <span>Categories</span>
+                    <strong>{{ analysis_result.stats|length }}</strong>
+                </div>
+            </div>
+        {% else %}
+            <p class="empty-state">Upload a log file to generate statistics.</p>
+        {% endif %}
+    </section>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Recent Findings</h2>
+            <p>Security indicators detected in uploaded logs.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Line</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Text</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if recent_findings %}
+                    {% for finding in recent_findings %}
+                        <tr>
+                            <td>{{ finding.original_filename }}</td>
+                            <td>{{ finding.line_number }}</td>
+                            <td>{{ finding.category }}</td>
+                            <td><span class="badge badge-{{ finding.severity|lower }}">{{ finding.severity }}</span></td>
+                            <td>{{ finding.line_text }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="5" class="empty-cell">No log findings recorded yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Analyzed Files</h2>
+            <p>Upload history.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>File</th>
+                    <th>Lines</th>
+                    <th>Findings</th>
+                    <th>Uploaded</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if recent_logs %}
+                    {% for log in recent_logs %}
+                        <tr>
+                            <td>{{ log.original_filename }}</td>
+                            <td>{{ log.total_lines }}</td>
+                            <td><span class="badge">{{ log.findings_count }}</span></td>
+                            <td>{{ log.uploaded_at }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="4" class="empty-cell">No log files analyzed yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

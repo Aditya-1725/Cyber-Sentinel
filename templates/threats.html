@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% set page_title = "Threat Detection" %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Detection Engineering</p>
+        <h1>Threat Detection</h1>
+    </div>
+    <form method="POST" action="{{ url_for('threats') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="primary-button header-button" type="submit">⚡ Evaluate Rules</button>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Detection Rules</h2>
+            <p>Active rules: Port Scan Detected · Excessive ICMP · Excessive Failed Logins · Brute Force · File Tampering</p>
+        </div>
+    </div>
+    {% if evaluated_threats %}
+        <div class="compact-list">
+            {% for threat in evaluated_threats %}
+            <div class="compact-item compact-item-{{ threat.severity|lower }}">
+                <div class="compact-item-header">
+                    <span class="badge badge-{{ threat.severity|lower }}">{{ threat.severity }}</span>
+                    <strong>{{ threat.rule_name }}</strong>
+                    <span class="badge-neutral-sm">{{ threat.source_module }}</span>
+                </div>
+                <p class="compact-desc">{{ threat.description }}</p>
+                <p class="compact-evidence">📋 {{ threat.evidence }}</p>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="empty-state">Click <strong>Evaluate Rules</strong> to analyse current telemetry for threats.</p>
+    {% endif %}
+</section>
+
+<!-- Search / Filter -->
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Threat Log</h2>
+            <p>All saved rule matches.</p>
+        </div>
+    </div>
+
+    <form class="filter-bar" method="GET" action="{{ url_for('threats') }}">
+        <input type="text" name="search" placeholder="Search rules, evidence…"
+               value="{{ search }}" class="filter-input">
+        <select name="severity" class="filter-select">
+            <option value="">All Severities</option>
+            <option value="high"   {% if severity=='high'   %}selected{% endif %}>High</option>
+            <option value="medium" {% if severity=='medium' %}selected{% endif %}>Medium</option>
+            <option value="low"    {% if severity=='low'    %}selected{% endif %}>Low</option>
+        </select>
+        <select name="sort" class="filter-select">
+            <option value="newest" {% if sort=='newest' %}selected{% endif %}>Newest First</option>
+            <option value="oldest" {% if sort=='oldest' %}selected{% endif %}>Oldest First</option>
+        </select>
+        <button class="secondary-button" type="submit">Filter</button>
+        <a class="secondary-button" href="{{ url_for('threats') }}">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Rule</th>
+                    <th>Severity</th>
+                    <th>Module</th>
+                    <th>Description</th>
+                    <th>Evidence</th>
+                    <th>Detected</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if recent_threats %}
+                    {% for threat in recent_threats %}
+                    <tr>
+                        <td><strong>{{ threat.rule_name }}</strong></td>
+                        <td><span class="badge badge-{{ threat.severity|lower }}">{{ threat.severity }}</span></td>
+                        <td>{{ threat.source_module }}</td>
+                        <td>{{ threat.description }}</td>
+                        <td class="evidence-cell">{{ threat.evidence }}</td>
+                        <td class="ts-cell">{{ threat.created_at[:16] }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="6" class="empty-cell">No threats match the current filter.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination">
+        {% if page > 1 %}
+        <a class="secondary-button"
+           href="{{ url_for('threats', search=search, severity=severity, sort=sort, page=page-1) }}">
+            ← Previous
+        </a>
+        {% endif %}
+        <span class="page-info">Page {{ page }}</span>
+        {% if has_next %}
+        <a class="secondary-button"
+           href="{{ url_for('threats', search=search, severity=severity, sort=sort, page=page+1) }}">
+            Next →
+        </a>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}

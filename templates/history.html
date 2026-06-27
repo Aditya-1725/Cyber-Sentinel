@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% set page_title = "Scan History" %}
+
+{% block content %}
+
+<section class="page-header">
+    <div>
+        <p class="eyebrow">Audit Trail</p>
+        <h1>Scan History</h1>
+    </div>
+    <span class="status-pill status-ready">All Modules</span>
+</section>
+
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Module Activity</h2>
+            <p>Chronological record of all actions across every module.</p>
+        </div>
+    </div>
+
+    <form class="filter-bar" method="GET" action="{{ url_for('history') }}">
+        <input type="text" name="search" placeholder="Search module, result…"
+               value="{{ search }}" class="filter-input">
+        <select name="module" class="filter-select">
+            <option value="">All Modules</option>
+            {% for m in modules %}
+            <option value="{{ m }}" {% if module == m %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+        <select name="sort" class="filter-select">
+            <option value="newest" {% if sort=='newest' %}selected{% endif %}>Newest First</option>
+            <option value="oldest" {% if sort=='oldest' %}selected{% endif %}>Oldest First</option>
+        </select>
+        <button class="secondary-button" type="submit">Filter</button>
+        <a class="secondary-button" href="{{ url_for('history') }}">Reset</a>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Module</th>
+                    <th>Result</th>
+                    <th>Timestamp</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if history %}
+                    {% for item in history %}
+                    <tr>
+                        <td class="id-cell">#{{ item.id }}</td>
+                        <td><span class="badge badge-module">{{ item.module }}</span></td>
+                        <td>{{ item.result }}</td>
+                        <td class="ts-cell">{{ item.timestamp[:16] }}</td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="4" class="empty-cell">No activity matches the current filter.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        {% if page > 1 %}
+        <a class="secondary-button"
+           href="{{ url_for('history', search=search, module=module, sort=sort, page=page-1) }}">
+            ← Previous
+        </a>
+        {% endif %}
+        <span class="page-info">Page {{ page }}</span>
+        {% if has_next %}
+        <a class="secondary-button"
+           href="{{ url_for('history', search=search, module=module, sort=sort, page=page+1) }}">
+            Next →
+        </a>
+        {% endif %}
+    </div>
+</section>
+
+{% endblock %}
